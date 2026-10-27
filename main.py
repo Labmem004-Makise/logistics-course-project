@@ -42,7 +42,15 @@ def main() -> int:
     elif login.exec() != login.DialogCode.Accepted:
         return 0
 
-    window = MainWindow()
+    try:
+        window = MainWindow()
+    except Exception as exc:  # noqa: BLE001
+        # 兜底：任何初始化异常都以友好提示呈现，而不是弹出 PyInstaller 的英文报错框
+        traceback.print_exc()
+        QMessageBox.critical(
+            None, "启动失败",
+            f"主窗口初始化失败：\n{exc}\n\n请检查数据目录是否可写，或使用演示账号重试。")
+        return 1
     window.show()
     return app.exec()
 

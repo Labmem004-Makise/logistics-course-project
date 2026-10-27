@@ -37,8 +37,15 @@ class _StepPanel(QWidget):
         super().__init__(page)
         self.page = page
         self.rows: list[dict] = []
+        self.load_error = ""
         self._build()
-        self.refresh()
+        try:
+            self.refresh()
+        except Exception as exc:  # noqa: BLE001
+            # 单个节点加载失败不应影响整个程序启动
+            self.load_error = str(exc)
+            security.audit("流程节点加载", type(self).__name__, 0,
+                           f"节点加载失败：{exc}", result="失败")
 
     def _build(self) -> None:
         layout = QVBoxLayout(self)
@@ -85,6 +92,8 @@ class _StepPanel(QWidget):
 
 # ---------------------------------------------------------------- ① 导入
 class ImportStep(_StepPanel):
+    required_permissions = (config.P_WB_IMPORT, config.P_TASK_VIEW)
+
     def __init__(self, page: "WorkflowPage") -> None:
         super().__init__(page)
 
@@ -153,6 +162,8 @@ class ImportStep(_StepPanel):
 
 # ---------------------------------------------------------------- ② 合并
 class MergeStep(_StepPanel):
+    required_permissions = (config.P_TRACK_VIEW,)
+
     def __init__(self, page: "WorkflowPage") -> None:
         super().__init__(page)
 
@@ -194,6 +205,8 @@ class MergeStep(_StepPanel):
 
 # ---------------------------------------------------------------- ③ 规则
 class RuleStep(_StepPanel):
+    required_permissions = (config.P_EXC_VIEW,)
+
     def __init__(self, page: "WorkflowPage") -> None:
         super().__init__(page)
 
@@ -231,6 +244,8 @@ class RuleStep(_StepPanel):
 
 # ---------------------------------------------------------------- ④ 时效
 class TimelinessStep(_StepPanel):
+    required_permissions = (config.P_TIME_VIEW,)
+
     def __init__(self, page: "WorkflowPage") -> None:
         super().__init__(page)
 
@@ -286,6 +301,8 @@ class TimelinessStep(_StepPanel):
 
 # ---------------------------------------------------------------- ⑤ 话术
 class ReplyStep(_StepPanel):
+    required_permissions = (config.P_REPLY_VIEW,)
+
     def __init__(self, page: "WorkflowPage") -> None:
         super().__init__(page)
 
@@ -353,20 +370,26 @@ class WorkflowPage(BasePage):
         layout.addWidget(intro)
 
         self.tabs = QTabWidget()
-        self.import_step = ImportStep(self)
-        self.merge_step = MergeStep(self)
-        self.rule_step = RuleStep(self)
-        self.time_step = TimelinessStep(self)
-        self.reply_step = ReplyStep(self)
-        for name, panel in zip([s[0] for s in STEPS],
-                               [self.import_step, self.merge_step, self.rule_step,
-                                self.time_step, self.reply_step]):
-            self.tabs.addTab(panel, name)
-        layout.addWidget(self.tabs, 1)
+        # 按当前角色的权限动态装配流程节点（缺权限的节点不出现，避免越权崩溃）
+        session = security.get_session()
+        self.steps: list[_StepPanel] = []
+        step_classes = [ImportStep, MergeStep, RuleStep, TimelinessStep, ReplyStep]
+        for (tab_name, _desc), cls in zip(STEPS, step_classes):
+            if cls.required_permissions and not any(
+                    session.can(perm) for perm in cls.required_permissions):
+                continue
+            panel = cls(self)
+            self.steps.append(panel)
+            self.tabs.addTab(panel, tab_name)
+        if not self.steps:
+            hint = QLabel("当前角色没有可访问的业务流程节点。")
+            hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            layout.addWidget(hint)
+        else:
+            layout.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
-        for panel in (self.import_step, self.merge_step, self.rule_step,
-                      self.time_step, self.reply_step):
+        for panel in self.steps:
             panel.refresh()
 
 

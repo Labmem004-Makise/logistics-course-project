@@ -200,7 +200,12 @@ class MainWindow(QMainWindow):
         self.page_order: list[str] = []
         self.controller = TrackingController(self)
         self._build_ui()
-        self._build_pages()
+        try:
+            self._build_pages()
+        except Exception as exc:  # noqa: BLE001
+            # 即便个别页面出问题，程序也要能正常启动
+            self.status_label.setText(f"部分页面加载失败：{exc}")
+            security.audit("主窗口初始化", "main_window", 0, f"页面构建异常：{exc}", result="失败")
         self._connect()
 
     # -- 界面骨架 ------------------------------------------------------
@@ -261,12 +266,12 @@ class MainWindow(QMainWindow):
         # 页面 -> 进入该页面所需的权限（按角色动态过滤菜单）
         definitions = [
             ("数据看板", DashboardPage, config.P_STATS_VIEW),
-            ("业务流程办理", WorkflowPage, config.P_WB_VIEW),
+            ("业务流程办理", WorkflowPage, config.P_TRACK_VIEW),
             ("运单管理", WaybillPage, config.P_WB_VIEW),
             ("轨迹查询", TrackPage, config.P_TRACK_VIEW),
             ("异常处理", ExceptionPage, config.P_EXC_VIEW),
             ("时效分析", TimelinessPage, config.P_TIME_VIEW),
-            ("提醒与超时", ReminderPage, config.P_WB_VIEW),
+            ("提醒与超时", ReminderPage, config.P_TASK_VIEW),
             ("客服话术", ReplyPage, config.P_REPLY_VIEW),
             ("渠道管理", ChannelPage, config.P_CH_VIEW),
             ("异常规则", RulePage, config.P_RULE_VIEW),
@@ -277,7 +282,13 @@ class MainWindow(QMainWindow):
         for name, cls, perm in definitions:
             if not session.can(perm):
                 continue
-            page = cls(self)
+            try:
+                page = cls(self)
+            except Exception as exc:  # noqa: BLE001
+                # 单个页面构建失败不得影响整个程序启动
+                self.status_label.setText(f"页面「{name}」加载失败：{exc}")
+                security.audit("页面加载", name, 0, f"页面构建失败：{exc}", result="失败")
+                continue
             self.pages[name] = page
             self.page_order.append(name)
             item = QListWidgetItem(name)
