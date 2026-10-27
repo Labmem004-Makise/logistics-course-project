@@ -59,8 +59,8 @@ class WaybillPage(BasePage):
 
         self.tenant = QComboBox()
         self.tenant.addItem("全部", "")
-        for t in services.db.query("SELECT DISTINCT tenant FROM waybill ORDER BY tenant"):
-            self.tenant.addItem(t["tenant"], t["tenant"])
+        for t in services.list_tenants():
+            self.tenant.addItem(t, t)
         self.filter_bar.add("租户", self.tenant)
 
         self.date_from = QDateEdit()

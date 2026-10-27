@@ -89,6 +89,17 @@ def list_waybills(keyword: str = "", status: str = "", tenant: str = "",
     return [dict(r) for r in db.query(sql, params)]
 
 
+def list_tenants() -> list[str]:
+    """当前会话可见的租户列表（商家仅本租户，避免筛选框泄露其它租户）。"""
+    session = security.get_session()
+    sql = "SELECT DISTINCT tenant FROM waybill WHERE tenant IS NOT NULL AND tenant<>''"
+    params: list[Any] = []
+    scope = session.tenant_scope
+    if scope != "*":
+        sql += " AND tenant=?"
+        params.append(scope)
+    sql += " ORDER BY tenant"
+    return [r["tenant"] for r in db.query(sql, params)]
 
 
 def get_waybill(waybill_no: str) -> dict:
