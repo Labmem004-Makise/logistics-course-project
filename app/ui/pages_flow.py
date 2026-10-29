@@ -503,6 +503,28 @@ class ExceptionPage(BasePage):
         self.guard(lambda: services.create_exception(dlg.values()))
         self.refresh()
 
+    def on_import(self) -> None:
+        """批量导入异常（Excel/CSV）。"""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择异常导入文件", str(config.EXPORT_DIR), "Excel/CSV (*.xlsx *.csv)")
+        if not path:
+            return
+        self.guard(lambda: self._do_import(path))
+
+    def _do_import(self, path: str) -> None:
+        import os
+
+        import pandas as pd
+        if path.lower().endswith(".csv"):
+            frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+        else:
+            frame = pd.read_excel(path, dtype=str)
+        result = services.import_exceptions(frame.to_dict("records"), os.path.basename(path))
+        msg = f"成功 {result['success']} 条，失败 {result['failed']} 条"
+        if result["details"]:
+            msg += "\n\n失败明细：\n" + "\n".join(result["details"][:15])
+        show_info(self, msg)
+        self.refresh()
 
     def on_reply(self) -> None:
         row = self.table.current_row()
