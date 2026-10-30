@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 # ---------------------------------------------------------------- 应用信息
@@ -14,7 +15,14 @@ APP_VERSION = "1.0.0"
 APP_SUBTITLE = "多源轨迹合并 · 异常规则诊断 · 时效统计分析"
 
 # ---------------------------------------------------------------- 路径配置
-BASE_DIR = Path(__file__).resolve().parent.parent
+# 源码运行：BASE_DIR = 工程根目录；打包成 EXE 后：BASE_DIR = EXE 所在目录，
+# 这样数据文件放在 EXE 旁边（而不是 PyInstaller 的临时解包目录里），
+# 重新打包不会丢数据，用户也能直接找到/备份 logistics.db。
+FROZEN = bool(getattr(sys, "frozen", False))
+if FROZEN:
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("LOGI_DATA_DIR", BASE_DIR / "data"))
 DB_PATH = DATA_DIR / "logistics.db"
 EXPORT_DIR = DATA_DIR / "exports"
