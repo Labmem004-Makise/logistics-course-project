@@ -1,4 +1,4 @@
-# 跨境电商物流轨迹跟踪与异常诊断桌面端
+﻿# 跨境电商物流轨迹跟踪与异常诊断桌面端
 
 > 课程设计编号 115 ｜ 桌面应用 ｜ Python ｜ PyQt6 + SQLite + requests + pandas + ThreadPoolExecutor + matplotlib
 
@@ -81,8 +81,8 @@ D:\Tools\Python312\python.exe reset_demo_data.py
 | 线程池并行拉取轨迹                  | `app/workers.py`（`ThreadPoolExecutor`，16 线程）                     | 按「运单 × 渠道」并行调用，单源失败不影响整体                                  |
 | ProcessPool 批量分析           | `app/workers.py`（`ProcessPoolExecutor`，4 进程）                     | 子进程只做纯计算（规则判定 + 时效计算），不碰数据库                               |
 | QThread 更新 + 队列缓存          | `app/ui/main_window.py`（`TrackingWorker` + `TrackingController`） | 界面线程只收信号；`queue.Queue` 作为结果缓存通道                           |
-| 非功能指标：1000 单 2 分钟更新        | `app/performance.py`                                             | 实测 **5.4 秒**（见第六节）                                        |
-| 非功能指标：异常 10 秒内标记           | `app/performance.py`                                             | 实测 **最大 3.77 秒 / 平均 1.91 秒**                              |
+| 非功能指标：1000 单 2 分钟更新        | `app/performance.py`                                             | 实测 **4.9 秒**（见第六节）                                        |
+| 非功能指标：异常 10 秒内标记           | `app/performance.py`                                             | 实测 **最大 3.31 秒 / 平均 1.58 秒**                              |
 
 ---
 
@@ -252,12 +252,12 @@ D:\Tools\Python312\python.exe -m pytest tests -q
 ```
 运单数量        : 1000
 处理完成        : 1000        失败 : 0
-合并轨迹条数    : 10587
-新增异常数      : 944
-总耗时          : 5.1 秒      （目标 ≤ 120 秒）  ✅
+合并轨迹条数    : 10689
+新增异常数      : 996
+总耗时          : 4.9 秒      （目标 ≤ 120 秒）  ✅
 单均耗时        : 5.1 毫秒
-异常标记最大时延: 3.28 秒     （目标 ≤ 10 秒）   ✅
-异常标记平均时延: 1.95 秒
+异常标记最大时延: 3.31 秒     （目标 ≤ 10 秒）   ✅
+异常标记平均时延: 1.58 秒
 ```
 
 压测可在「任务管理 → 性能压测（1000 单）」中一键执行，压测数据结束后自动清理。
